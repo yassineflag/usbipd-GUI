@@ -527,9 +527,62 @@ class Watcher(threading.Thread):
 # --------------------------------------------------------------------------
 HELP_TEXT = """USB/IP GUI -- setup & notes
 
-This app runs only:  usbip, usbipd, modprobe, ip route.
-It does NOT change the Windows firewall, registry, services, or any file --
-except the buttons at the bottom of this window, which say what they do.
+======================================================================
+UBUNTU QUICK START  (USB/IP client)
+======================================================================
+1. Install Tkinter and the USB/IP tools.
+
+    sudo apt update
+    sudo apt install python3-tk linux-tools-common "linux-tools-$(uname -r)"
+
+2. Load the USB/IP driver.
+
+    sudo modprobe vhci-hcd
+
+   If you see "Module vhci-hcd not found", install the extra modules
+   package for your running kernel if Ubuntu provides it, then retry.
+
+        sudo apt install "linux-modules-extra-$(uname -r)"
+        sudo modprobe vhci-hcd
+
+3. Verify the driver.
+
+    usbip port
+
+   An empty "Imported USB devices" list is normal before the first attach.
+
+4. Open the GUI from the project directory.
+
+    sudo -v && python3 usbip_gui.py
+
+   Use your normal user account in a graphical session or an SSH session
+   with X11 forwarding.
+
+======================================================================
+UBUNTU  (authorization and loading the driver at boot)
+======================================================================
+The GUI's default "sudo -n" uses the terminal's cached credentials. If they
+expire, run "sudo -v" again in the same terminal. For unattended device
+operations with sudo 1.9.10 or newer, open the policy with:
+
+    sudo visudo -f /etc/sudoers.d/usbip
+
+Replace any older rule in that file with:
+
+    YOUR_USER ALL=(root) NOPASSWD: /usr/bin/usbip port, \\
+        /usr/bin/usbip ^attach -r [a-zA-Z0-9._:%-]+ -b [0-9]+-[0-9]+([.][0-9]+)*$, \\
+        /usr/bin/usbip ^detach -p [0-9]+$, /usr/sbin/modprobe vhci-hcd
+
+Use your login name and the system binary paths shown in the startup log.
+The app reports errors from usbip port at startup. On older sudo versions,
+use literal attach -r HOST -b BUSID and detach -p PORT entries for the host,
+bus IDs, and local ports you use. For interactive desktop authorization,
+set the "sudo" field to pkexec.
+
+Kernel module: the app loads it at startup or before attaching if needed.
+To load it at boot:
+    echo vhci-hcd | sudo tee /etc/modules-load.d/vhci-hcd.conf
+    (or the button below)
 
 ======================================================================
 WINDOWS HOST  (usbipd-win)
@@ -548,33 +601,6 @@ Clear it on Windows:
     usbipd list        # STATE should read "Shared", not "Attached"
 or just unplug and replug the device.  The Windows GUI has a "Force-detach"
 button that does `usbipd detach --busid`.
-
-======================================================================
-UBUNTU  (Hyper-V VM)  (usbip)
-======================================================================
-    sudo apt update
-    sudo apt install linux-tools-common linux-tools-$(uname -r)
-
-Run the app as your normal user. For passwordless device operations with
-sudo 1.9.10 or newer, open the policy with:
-
-    sudo visudo -f /etc/sudoers.d/usbip
-
-Replace any older rule in that file with:
-
-    YOUR_USER ALL=(root) NOPASSWD: /usr/bin/usbip port, \\
-        /usr/bin/usbip ^attach -r [a-zA-Z0-9._:%-]+ -b [0-9]+-[0-9]+([.][0-9]+)*$, \\
-        /usr/bin/usbip ^detach -p [0-9]+$, /usr/sbin/modprobe vhci-hcd
-
-Use your login name and the system binary paths shown in the startup log.
-The app reports errors from usbip port at startup. On older sudo versions,
-use literal attach -r HOST -b BUSID and detach -p PORT entries for the host,
-bus IDs, and local ports you use. For interactive desktop authorization,
-set the "sudo" field to pkexec.
-
-Kernel module: loaded at startup and before each attach.  Load at boot:
-    echo vhci-hcd | sudo tee /etc/modules-load.d/vhci-hcd.conf
-    (or the button below)
 
 ======================================================================
 WINDOWS HOST IP
@@ -652,6 +678,10 @@ scope to the restored rule.
 ======================================================================
 COMMANDS THE APP RUNS
 ======================================================================
+This app runs only:  usbip, usbipd, modprobe, ip route.
+It does NOT change the Windows firewall, registry, services, or any file --
+except the buttons at the bottom of this window, which say what they do.
+
 Windows:  usbipd state|list ,  usbipd bind --busid ,
           usbipd unbind --busid|--all ,  usbipd detach --busid|--all
 Linux  :  usbip list -r <host> ,  usbip port ,
